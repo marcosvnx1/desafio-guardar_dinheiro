@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Desafio dos 200 Dias</title>
+  <meta name="description" content="Tabela de economia de 1 a 200: guarde um valor por dia e chegue a R$ 20.100,00.">
+
+  <!-- Cor da barra do navegador / status bar no celular -->
+  <meta name="theme-color" content="#0f2e26">
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+
+  <!-- ============================================================
+       ÍCONES DO APP — ONDE CONFIGURAR
+       1) Substitua os arquivos dentro de /icons mantendo os mesmos nomes:
+          icons/icon-192.png          (192x192, fundo opaco)
+          icons/icon-512.png          (512x512, fundo opaco)
+          icons/icon-maskable-512.png (512x512, desenho dentro da "zona segura" central de 80%)
+          icons/icon.svg              (favicon vetorial)
+       2) Se mudar nomes/tamanhos, ajuste também o array "icons" do manifest.json
+          e a lista ASSETS do sw.js (para o ícone funcionar offline).
+       3) O iOS usa o apple-touch-icon abaixo (ideal: 180x180 PNG).
+       ============================================================ -->
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <!-- iOS: abrir em tela cheia quando adicionado à Tela de Início -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="200 Dias">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ======= TOPO FIXO: tabela ativa + progresso ======= -->
+  <header class="topbar">
+    <div class="topbar__row">
+      <button id="btn-tables" class="table-switch" type="button" aria-haspopup="dialog">
+        <span class="table-switch__label">Tabela</span>
+        <span id="table-name" class="table-switch__name">Meu desafio</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-settings" class="icon-btn" type="button" aria-label="Configurações" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.7 7.7 0 000-3l2-1.5-2-3.4-2.3.9a7.6 7.6 0 00-2.6-1.5L14.2 2h-4l-.3 2.5a7.6 7.6 0 00-2.6 1.5l-2.3-.9-2 3.4 2 1.5a7.7 7.7 0 000 3l-2 1.5 2 3.4 2.3-.9a7.6 7.6 0 002.6 1.5l.3 2.5h4l.3-2.5a7.6 7.6 0 002.6-1.5l2.3.9 2-3.4-2-1.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div class="progress" id="progress" role="progressbar" aria-label="Progresso do desafio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="progress__fill" id="progress-fill"></div>
+    </div>
+
+    <dl class="stats">
+      <div class="stats__item">
+        <dt>Concluído</dt>
+        <dd id="stat-percent">0%</dd>
+      </div>
+      <div class="stats__item">
+        <dt>Dias</dt>
+        <dd id="stat-days">0 / 200</dd>
+      </div>
+      <div class="stats__item stats__item--money">
+        <dt>Guardado</dt>
+        <dd><span id="stat-money">R$ 0,00</span> <small id="stat-goal">/ R$ 20.100,00</small></dd>
+      </div>
+    </dl>
+  </header>
+
+  <!-- ======= CONTEÚDO ======= -->
+  <main>
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filtrar números">
+        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Todos</button>
+        <button type="button" class="chip" data-filter="pending" aria-pressed="false">Faltam</button>
+        <button type="button" class="chip" data-filter="done" aria-pressed="false">Guardados</button>
+      </div>
+      <button id="btn-draw" class="btn btn--ghost" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>
+        Sortear número
+      </button>
+    </div>
+
+    <!-- Os 200 botões são criados por js/app.js -->
+    <div id="grid" class="grid" data-filter="all" role="group" aria-label="Números"></div>
+  </main>
+
+  <!-- ======= DIÁLOGO: tabelas ======= -->
+  <dialog id="dlg-tables" aria-labelledby="dlg-tables-title">
+    <div class="sheet">
+      <header class="sheet__head">
+        <h2 id="dlg-tables-title">Suas tabelas</h2>
+        <button class="icon-btn icon-btn--plain" data-close aria-label="Fechar">✕</button>
+      </header>
+      <ul id="tables-list" class="tables"></ul>
+      <button id="btn-new-table" class="btn btn--primary btn--block" type="button">Nova tabela</button>
+    </div>
+  </dialog>
+
+  <!-- ======= DIÁLOGO: configurações ======= -->
+  <dialog id="dlg-settings" aria-labelledby="dlg-settings-title">
+    <div class="sheet">
+      <header class="sheet__head">
+        <h2 id="dlg-settings-title">Configurações</h2>
+        <button class="icon-btn icon-btn--plain" data-close aria-label="Fechar">✕</button>
+      </header>
+
+      <section class="group">
+        <h3>Lembrete diário</h3>
+        <label class="switch">
+          <input type="checkbox" id="reminder-enabled">
+          <span class="switch__track"></span>
+          <span class="switch__text">Avisar para guardar o dinheiro</span>
+        </label>
+        <label class="field">
+          <span>Horário do aviso</span>
+          <input type="time" id="reminder-time" value="20:00">
+        </label>
+        <p id="reminder-status" class="hint" aria-live="polite"></p>
+        <button id="btn-test-notif" class="btn btn--ghost" type="button">Testar notificação agora</button>
+      </section>
+
+      <section class="group">
+        <h3>Backup dos dados</h3>
+        <p class="hint">Seus dados ficam só neste aparelho. Exporte um arquivo para levar para outro celular.</p>
+        <div class="row">
+          <button id="btn-export" class="btn btn--ghost" type="button">Exportar backup</button>
+          <button id="btn-import" class="btn btn--ghost" type="button">Importar backup</button>
+        </div>
+        <input type="file" id="file-import" accept="application/json,.json" hidden>
+      </section>
+
+      <section class="group" id="install-group" hidden>
+        <h3>Aplicativo</h3>
+        <button id="btn-install" class="btn btn--primary" type="button">Instalar na tela inicial</button>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- ======= DIÁLOGO: nova tabela (nome + quantidade de números) ======= -->
+  <dialog id="dlg-new" aria-labelledby="new-title">
+    <form method="dialog" class="sheet">
+      <h2 id="new-title">Nova tabela</h2>
+
+      <label class="field-col">
+        <span>Nome</span>
+        <input id="new-name" class="text-input" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Maria, Viagem 2027">
+      </label>
+
+      <div class="field-col">
+        <span id="new-days-label">Quantidade de números</span>
+        <div id="new-presets" class="filters" role="group" aria-labelledby="new-days-label">
+          <button type="button" class="chip" data-days="100" aria-pressed="false">100</button>
+          <button type="button" class="chip is-active" data-days="200" aria-pressed="true">200</button>
+          <button type="button" class="chip" data-days="365" aria-pressed="false">365</button>
+        </div>
+        <input id="new-days" class="text-input" type="number" inputmode="numeric" min="10" max="1000" step="1" value="200" required aria-labelledby="new-days-label">
+        <p id="new-preview" class="hint" aria-live="polite"></p>
+      </div>
+
+      <div class="row row--end">
+        <button class="btn btn--primary" value="ok">Criar tabela</button>
+        <button class="btn btn--ghost" value="cancel" formnovalidate>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ======= DIÁLOGO genérico: pergunta / confirmação ======= -->
+  <dialog id="dlg-ask" aria-labelledby="ask-title">
+    <form method="dialog" class="sheet">
+      <h2 id="ask-title"></h2>
+      <p id="ask-message" class="hint"></p>
+      <input id="ask-input" class="text-input" type="text" maxlength="40" autocomplete="off" aria-label="Nome da tabela">
+      <div class="row row--end">
+        <button id="ask-ok" class="btn btn--primary" value="ok">OK</button>
+        <button class="btn btn--ghost" value="cancel" formnovalidate>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript><p style="padding:24px">Este app precisa de JavaScript para funcionar.</p></noscript>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
